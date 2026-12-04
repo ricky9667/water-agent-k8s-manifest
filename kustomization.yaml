@@ -6,6 +6,7 @@ namespace: water-agent
 resources:
   - namespace.yml
   - pvc.yml
+  - externalsecret.yml
   - deployment.yml
   - service.yml
   - networkpolicy.yml
