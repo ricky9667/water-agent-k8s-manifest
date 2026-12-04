@@ -1,0 +1,79 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-agent
+spec:
+  replicas: 1
+  # The data directory is single-writer: RollingUpdate would briefly run two
+  # pods against the same volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: hermes-agent
+  template:
+    metadata:
+      labels:
+        app: hermes-agent
+    spec:
+      # No runAsNonRoot: the image's init runs as root to chown /opt/data,
+      # then drops to UID 10000.
+      securityContext:
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hermes
+          # Tag is pinned in kustomization.yaml (images:).
+          image: nousresearch/hermes-agent
+          # args, not command: wrapping the entrypoint breaks s6 supervision.
+          args: ["gateway", "run"]
+          ports:
+            - name: gateway
+              containerPort: 8642
+          env:
+            - name: API_SERVER_ENABLED
+              value: "true"
+            - name: API_SERVER_HOST
+              value: "0.0.0.0"
+          # Not committed: needs API_SERVER_KEY and an LLM key
+          # (e.g. OPENROUTER_API_KEY).
+          envFrom:
+            - secretRef:
+                name: hermes-agent-secrets
+          securityContext:
+            allowPrivilegeEscalation: true
+            capabilities:
+              drop: [ALL]
+              add: [CHOWN, SETUID, SETGID]
+          # Minimal sizing: assumes no browser tools (Chromium needs ~1Gi of
+          # /dev/shm plus a 2-4Gi limit). Raise memory first if it OOMKills.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          # No HTTP health path is known, so probe the gateway port.
+          startupProbe:
+            tcpSocket:
+              port: gateway
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: gateway
+          livenessProbe:
+            tcpSocket:
+              port: gateway
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: water-agent-data

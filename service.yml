@@ -1,0 +1,13 @@
+---
+# ClusterIP only: don't expose 8642 on a public Ingress without auth.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes-agent
+spec:
+  selector:
+    app: hermes-agent
+  ports:
+    - name: gateway
+      port: 8642
+      targetPort: gateway
