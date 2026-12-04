@@ -6,4 +6,10 @@ namespace: water-agent
 resources:
   - namespace.yml
   - pvc.yml
+  - deployment.yml
+  - service.yml
+  - networkpolicy.yml
 
+images:
+  - name: nousresearch/hermes-agent
+    newTag: v0.23.6
