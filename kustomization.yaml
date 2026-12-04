@@ -5,4 +5,5 @@ namespace: water-agent
 
 resources:
   - namespace.yml
+  - pvc.yml
 

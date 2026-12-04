@@ -1,0 +1,20 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: water-agent-data
+  annotations:
+    # Belt-and-braces alongside the Retain reclaim policy: stops Argo CD from
+    # pruning this claim if the manifest is renamed or removed from Git.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  # ssd-retain has reclaimPolicy: Retain, so deleting this PVC leaves the PV
+  # and its backing disk intact. To re-attach after a delete, clear the PV's
+  # claimRef and pin it here with `volumeName: <pv-name>`.
+  storageClassName: ssd-retain
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # Only increases are allowed after creation (needs allowVolumeExpansion).
+      storage: 10Gi
