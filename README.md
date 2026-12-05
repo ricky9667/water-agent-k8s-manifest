@@ -6,7 +6,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 
 | Component | File | Notes |
 |-----------|------|-------|
-| hermes-agent | `deployment.yml` | Gateway: Discord + API server on 8642 |
+| hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
 | honcho-api | `honcho.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho.yml` | Background worker that builds per-user memory |
 | honcho-postgres | `honcho-postgres.yml` | Postgres 17 + pgvector |
@@ -44,27 +44,12 @@ for the 24h refresh, run:
 kubectl -n water-agent annotate externalsecret --all force-sync=$(date +%s) --overwrite
 ```
 
-## 3. One-time setup on the data volume
+## 3. Install the Honcho memory plugin
 
-These settings live in `/opt/data` and persist across restarts and image
-updates.
-
-Point Hermes at Gemini. The `config.yaml` that Hermes creates on first boot
-defaults to OpenRouter:
-
-```bash
-kubectl -n water-agent exec deploy/hermes-agent -- hermes config set model.provider gemini
-```
-
-```bash
-kubectl -n water-agent exec deploy/hermes-agent -- hermes config set model.base_url https://generativelanguage.googleapis.com/v1beta
-```
-
-```bash
-kubectl -n water-agent exec deploy/hermes-agent -- hermes config set model.default gemini-3.8-flash
-```
-
-Hermes ships Honcho as a catalog plugin. Install it:
+Hermes ships Honcho as a catalog plugin, so the image does not include it. Run
+the install once. It writes the plugin and its Python packages to `/opt/data`
+and sets `memory.provider: honcho` in `/opt/data/config.yaml`. Both persist
+across restarts and image updates.
 
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes plugins install honcho --enable --yes-deps
@@ -74,7 +59,7 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes plugins install honcho
 kubectl -n water-agent rollout restart deploy/hermes-agent
 ```
 
-Then check that the agent uses Gemini and reaches Honcho:
+Check that the agent uses Gemini and reaches Honcho:
 
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes config show
@@ -83,6 +68,20 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes config show
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 ```
+
+## Where configuration lives
+
+| Setting | Where | Change it by |
+|---------|-------|--------------|
+| Model, provider, base URL | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
+| Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
+| API keys and tokens | `externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
+| Honcho models | `honcho-config` ConfigMap in `honcho.yml` | Editing the file in Git |
+| Memory provider, sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
+
+`/etc/hermes/config.yaml` is a Hermes managed scope. Its keys override
+`/opt/data/config.yaml`, and `hermes config set` refuses to change them. Keys it
+does not set stay editable in the pod.
 
 ## How memory works for many users
 

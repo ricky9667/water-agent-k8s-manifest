@@ -1,0 +1,7 @@
+# Hermes managed scope, mounted at /etc/hermes/config.yaml. Keys set here
+# override /opt/data/config.yaml on the data volume, and `hermes config set`
+# refuses to change them. Keys not set here stay editable at runtime.
+model:
+  provider: gemini
+  default: gemini-3.8-flash
+  base_url: https://generativelanguage.googleapis.com/v1beta
