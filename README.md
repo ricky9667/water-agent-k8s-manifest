@@ -80,7 +80,7 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 | Model, provider, base URL, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
 | API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml` and `honcho/postgres-role-secret.yml`, values in Bitwarden | Updating Bitwarden |
-| Honcho models | `honcho/configmap.yml` | Editing the file in Git |
+| Honcho models and settings | `honcho/honcho-config.env`, generated into the `honcho-config` ConfigMap | Editing the file in Git. honcho-api and honcho-deriver restart on sync |
 | Honcho plugin code, sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
 
 `/etc/hermes/config.yaml` is a Hermes managed scope. Its keys override

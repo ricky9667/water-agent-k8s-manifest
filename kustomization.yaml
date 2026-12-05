@@ -17,6 +17,12 @@ configMapGenerator:
     files:
       - config.yaml=hermes-config.yaml
 
+# See honcho/kustomization.yaml: keep the old hermes-config-<hash> until the
+# sync is healthy.
+generatorOptions:
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+
 images:
   - name: nousresearch/hermes-agent
     newTag: v0.23.6
