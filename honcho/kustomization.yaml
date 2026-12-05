@@ -6,8 +6,12 @@ kind: Kustomization
 
 resources:
   - externalsecret.yml
-  - postgres.yml
-  - honcho.yml
+  - configmap.yml
+  - postgres-statefulset.yml
+  - postgres-service.yml
+  - api-deployment.yml
+  - api-service.yml
+  - deriver-deployment.yml
   - networkpolicy.yml
 
 images:

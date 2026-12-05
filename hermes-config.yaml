@@ -5,3 +5,8 @@ model:
   provider: gemini
   default: gemini-4-hydrogen
   base_url: https://generativelanguage.googleapis.com/v1beta
+# Honcho is a catalog plugin in v0.23.6. When the plugin is missing from
+# /opt/data/plugins, Hermes installs it from the catalog on the first agent
+# start and keeps it on the data volume.
+memory:
+  provider: honcho

@@ -24,37 +24,6 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
-      # Installs the Honcho memory plugin onto the data volume, so a fresh
-      # volume gets memory without a manual step. The marker is written only
-      # after a successful install; without it, --force reinstalls over a
-      # half-finished copy.
-      initContainers:
-        - name: install-honcho-plugin
-          image: nousresearch/hermes-agent
-          args:
-            - sh
-            - -c
-            - |
-              set -e
-              marker=/opt/data/plugins/honcho/.installed-by-k8s
-              [ -f "$marker" ] && exit 0
-              hermes plugins install honcho --force --enable --yes-deps
-              touch "$marker"
-          securityContext:
-            allowPrivilegeEscalation: true
-            capabilities:
-              drop: [ALL]
-              add: [CHOWN, SETUID, SETGID]
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: 500m
-              memory: 1Gi
-          volumeMounts:
-            - name: data
-              mountPath: /opt/data
       containers:
         - name: hermes
           # Tag is pinned in kustomization.yaml (images:).
@@ -70,8 +39,8 @@ spec:
             - name: API_SERVER_HOST
               value: "0.0.0.0"
             # Self-hosted Honcho (honcho/). Read by the Honcho memory
-            # plugin, which the install-honcho-plugin initContainer puts on
-            # the data volume.
+            # plugin, which Hermes installs on first start because
+            # hermes-config.yaml sets memory.provider: honcho.
             - name: HONCHO_BASE_URL
               value: http://honcho-api:8000
             # Discord: the bot answers in server channels only when

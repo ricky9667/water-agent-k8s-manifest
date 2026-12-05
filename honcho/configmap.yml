@@ -1,0 +1,40 @@
+---
+# Honcho server settings that are not secret. Every LLM and embedding call
+# goes straight to the Gemini API with LLM_GEMINI_API_KEY (honcho-secrets).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: honcho-config
+data:
+  # Only hermes-agent can reach the API (see networkpolicy.yml), so auth is
+  # off. Turning it on needs AUTH_JWT_SECRET here and a signed JWT in Hermes.
+  AUTH_USE_AUTH: "false"
+  LOG_LEVEL: INFO
+  # Redis is optional; without it Honcho reads straight from Postgres.
+  CACHE_ENABLED: "false"
+  # Requested at 1536 dimensions (EMBEDDING_VECTOR_DIMENSIONS default), which
+  # the pgvector schema is built for. Changing the model later needs a
+  # re-embed.
+  EMBEDDING_MODEL_CONFIG__TRANSPORT: gemini
+  EMBEDDING_MODEL_CONFIG__MODEL: gemini-embedding-001
+  DERIVER_MODEL_CONFIG__TRANSPORT: gemini
+  DERIVER_MODEL_CONFIG__MODEL: gemini-3.8-flash
+  SUMMARY_MODEL_CONFIG__TRANSPORT: gemini
+  SUMMARY_MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DIALECTIC_LEVELS__minimal__MODEL_CONFIG__TRANSPORT: gemini
+  DIALECTIC_LEVELS__minimal__MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DIALECTIC_LEVELS__low__MODEL_CONFIG__TRANSPORT: gemini
+  DIALECTIC_LEVELS__low__MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DIALECTIC_LEVELS__medium__MODEL_CONFIG__TRANSPORT: gemini
+  DIALECTIC_LEVELS__medium__MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DIALECTIC_LEVELS__high__MODEL_CONFIG__TRANSPORT: gemini
+  DIALECTIC_LEVELS__high__MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DIALECTIC_LEVELS__max__MODEL_CONFIG__TRANSPORT: gemini
+  DIALECTIC_LEVELS__max__MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DREAM_DEDUCTION_MODEL_CONFIG__TRANSPORT: gemini
+  DREAM_DEDUCTION_MODEL_CONFIG__MODEL: gemini-3.8-flash
+  DREAM_INDUCTION_MODEL_CONFIG__TRANSPORT: gemini
+  DREAM_INDUCTION_MODEL_CONFIG__MODEL: gemini-3.8-flash
+  # The organizer defaults to a direct Anthropic model, and no Anthropic key
+  # is configured.
+  ORGANIZER_MODEL_ENABLED: "false"
