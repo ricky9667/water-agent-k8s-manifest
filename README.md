@@ -9,8 +9,8 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
 | honcho-api | `honcho/api-deployment.yml`, `honcho/api-service.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho/deriver-deployment.yml` | Background worker that builds per-user memory |
-| honcho-postgres | `honcho/postgres-statefulset.yml`, `honcho/postgres-service.yml` | Postgres 17 + pgvector |
-| Secrets | `externalsecret.yml`, `honcho/externalsecret.yml` | From the `bitwarden-ricky-water-agent` store |
+| Postgres (`water-agent`) | `honcho/postgres-cluster.yml`, `honcho/postgres-database.yml` | CloudNativePG Cluster (PostgreSQL 19 minimal + pgvector image volume) and the `honcho` Database |
+| Secrets | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` | From the `bitwarden-ricky-water-agent` store |
 
 ## 1. Create the Discord bot
 
@@ -35,7 +35,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used by both Hermes and Honcho. Use a project with billing enabled: free-tier limits run out after a few agent turns |
 | `hermes-agent-discord-bot-token` | The bot token from step 1 |
 | `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated |
-| `honcho-postgres-password` | `openssl rand -hex 32` |
+| `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
 
 Then sync the app in Argo CD. To use the secrets right away instead of waiting
 for the 24h refresh, run:
@@ -79,7 +79,7 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 |---------|-------|--------------|
 | Model, provider, base URL, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
-| API keys and tokens | `externalsecret.yml` and `honcho/externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
+| API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml` and `honcho/postgres-role-secret.yml`, values in Bitwarden | Updating Bitwarden |
 | Honcho models | `honcho/configmap.yml` | Editing the file in Git |
 | Honcho plugin code, sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
 

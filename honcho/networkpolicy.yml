@@ -18,15 +18,15 @@ spec:
       ports:
         - port: 8000
 ---
-# Only the Honcho API and deriver may reach Postgres.
+# Postgres: Honcho on 5432, plus what CloudNativePG itself needs.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: honcho-postgres-ingress
+  name: water-agent-postgres-ingress
 spec:
   podSelector:
     matchLabels:
-      app: honcho-postgres
+      cnpg.io/cluster: water-agent
   policyTypes:
     - Ingress
   ingress:
@@ -37,4 +37,24 @@ spec:
                 operator: In
                 values: [honcho-api, honcho-deriver]
       ports:
+        - port: 5432
+    # The operator reads each instance's status on 8000; without this the
+    # Cluster never becomes ready.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: database
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+      ports:
+        - port: 8000
+        - port: 5432
+    # Instances reach each other for replication once instances > 1.
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: water-agent
+      ports:
+        - port: 8000
         - port: 5432

@@ -6,9 +6,10 @@ kind: Kustomization
 
 resources:
   - externalsecret.yml
+  - postgres-role-secret.yml
   - configmap.yml
-  - postgres-statefulset.yml
-  - postgres-service.yml
+  - postgres-cluster.yml
+  - postgres-database.yml
   - api-deployment.yml
   - api-service.yml
   - deriver-deployment.yml
@@ -17,5 +18,3 @@ resources:
 images:
   - name: ghcr.io/plastic-labs/honcho
     newTag: v3.8.0
-  - name: pgvector/pgvector
-    newTag: 0.8.7-pg17
