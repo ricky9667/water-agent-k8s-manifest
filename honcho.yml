@@ -1,7 +1,8 @@
 ---
 # Honcho server settings that are not secret. Every LLM call goes through
-# OpenRouter: LLM_OPENAI_BASE_URL points the default OpenAI client there, so
-# each model below must be an OpenRouter model ID.
+# OpenRouter, so each model below must be an OpenRouter model ID.
+# LLM_OPENAI_BASE_URL covers the chat features; the embedding client ignores
+# it and needs its own base URL override.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -16,6 +17,7 @@ data:
   LLM_OPENAI_BASE_URL: https://openrouter.ai/api/v1
   EMBEDDING_MODEL_CONFIG__TRANSPORT: openai
   EMBEDDING_MODEL_CONFIG__MODEL: openai/text-embedding-3-small
+  EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL: https://openrouter.ai/api/v1
   DERIVER_MODEL_CONFIG__TRANSPORT: openai
   DERIVER_MODEL_CONFIG__MODEL: openai/gpt-5.4-mini
   SUMMARY_MODEL_CONFIG__TRANSPORT: openai
