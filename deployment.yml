@@ -69,7 +69,7 @@ spec:
               value: "true"
             - name: API_SERVER_HOST
               value: "0.0.0.0"
-            # Self-hosted Honcho (honcho.yml). Read by the Honcho memory
+            # Self-hosted Honcho (honcho/). Read by the Honcho memory
             # plugin, which the install-honcho-plugin initContainer puts on
             # the data volume.
             - name: HONCHO_BASE_URL

@@ -10,8 +10,7 @@ resources:
   - deployment.yml
   - service.yml
   - networkpolicy.yml
-  - honcho-postgres.yml
-  - honcho.yml
+  - honcho
 
 configMapGenerator:
   - name: hermes-config
@@ -21,7 +20,3 @@ configMapGenerator:
 images:
   - name: nousresearch/hermes-agent
     newTag: v0.23.6
-  - name: ghcr.io/plastic-labs/honcho
-    newTag: v3.8.0
-  - name: pgvector/pgvector
-    newTag: 0.8.7-pg17

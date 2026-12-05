@@ -7,10 +7,10 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | Component | File | Notes |
 |-----------|------|-------|
 | hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642. An initContainer installs the Honcho plugin |
-| honcho-api | `honcho.yml` | Memory API on 8000; runs DB migrations on start |
-| honcho-deriver | `honcho.yml` | Background worker that builds per-user memory |
-| honcho-postgres | `honcho-postgres.yml` | Postgres 17 + pgvector |
-| Secrets | `externalsecret.yml` | From the `bitwarden-ricky-water-agent` store |
+| honcho-api | `honcho/honcho.yml` | Memory API on 8000; runs DB migrations on start |
+| honcho-deriver | `honcho/honcho.yml` | Background worker that builds per-user memory |
+| honcho-postgres | `honcho/postgres.yml` | Postgres 17 + pgvector |
+| Secrets | `externalsecret.yml`, `honcho/externalsecret.yml` | From the `bitwarden-ricky-water-agent` store |
 
 ## 1. Create the Discord bot
 
@@ -76,8 +76,8 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 |---------|-------|--------------|
 | Model, provider, base URL | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
-| API keys and tokens | `externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
-| Honcho models | `honcho-config` ConfigMap in `honcho.yml` | Editing the file in Git |
+| API keys and tokens | `externalsecret.yml` and `honcho/externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
+| Honcho models | `honcho-config` ConfigMap in `honcho/honcho.yml` | Editing the file in Git |
 | Honcho plugin, memory provider | `/opt/data`, written by the `install-honcho-plugin` initContainer | Editing `deployment.yml` |
 | Sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
 
