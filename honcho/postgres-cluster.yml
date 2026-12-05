@@ -7,7 +7,12 @@ kind: Cluster
 metadata:
   name: water-agent
 spec:
-  instances: 1
+  # A primary and a replica on different nodes. A drain then switches the
+  # primary over to the replica; with one instance, CNPG's PodDisruptionBudget
+  # blocks the drain, and the node-local ssd-retain volume could not move.
+  instances: 2
+  affinity:
+    podAntiAffinityType: required
   # Minimal flavor: no extensions bundled. pgvector comes from its own image
   # below. Neither is a Deployment image, so the kustomize images:
   # transformer does not pin them: bump both tags here, together.

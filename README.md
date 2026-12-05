@@ -9,7 +9,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
 | honcho-api | `honcho/api-deployment.yml`, `honcho/api-service.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho/deriver-deployment.yml` | Background worker that builds per-user memory |
-| Postgres (`water-agent`) | `honcho/postgres-cluster.yml`, `honcho/postgres-database.yml` | CloudNativePG Cluster (PostgreSQL 19 minimal + pgvector image volume) and the `honcho` Database |
+| Postgres (`water-agent`) | `honcho/postgres-cluster.yml`, `honcho/postgres-database.yml` | CloudNativePG Cluster (PostgreSQL 19 minimal + pgvector image volume), a primary and a replica on different nodes, and the `honcho` Database |
 | Secrets | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` | From the `bitwarden-ricky-water-agent` store |
 
 ## 1. Create the Discord bot
@@ -96,4 +96,6 @@ does not set stay editable in the pod.
   person don't end up in another person's profile.
 - All peers live in the `hermes` workspace on the self-hosted Honcho.
 - Only users listed in `hermes-agent-discord-allowed-users` can use the bot.
-  It has terminal access inside its pod, so only list people you trust.
+  The bot has no shell or code execution (`agent.disabled_toolsets` in
+  `hermes-config.yaml`), so users can't reach Honcho's API directly and read
+  other people's memories.

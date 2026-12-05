@@ -10,3 +10,11 @@ model:
 # start and keeps it on the data volume.
 memory:
   provider: honcho
+# No shell or arbitrary code for Discord users: either could read other
+# users' memories straight from honcho-api, or run whatever a crafted message
+# asks for. Removed at tool level, so bundles that include these tools (such
+# as debugging) and delegated subagents lose them too.
+agent:
+  disabled_toolsets:
+    - terminal
+    - code_execution
