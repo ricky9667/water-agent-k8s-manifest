@@ -51,8 +51,10 @@ spec:
               value: "true"
             - name: DISCORD_AUTO_THREAD
               value: "true"
-          # From externalsecret.yml: API_SERVER_KEY, OPENROUTER_API_KEY,
-          # DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS.
+          # From externalsecret.yml: API_SERVER_KEY, GEMINI_API_KEY,
+          # DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS. The Gemini provider and
+          # model are set once in config.yaml on the data volume; see
+          # README.md.
           envFrom:
             - secretRef:
                 name: hermes-agent-secrets

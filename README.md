@@ -32,7 +32,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | Bitwarden key | Value |
 |---------------|-------|
 | `hermes-agent-api-server-key` | `openssl rand -hex 32` |
-| `hermes-agent-openrouter-api-key` | OpenRouter API key, used by both Hermes and Honcho |
+| `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used by both Hermes and Honcho. Use a project with billing enabled: free-tier limits run out after a few agent turns |
 | `hermes-agent-discord-bot-token` | The bot token from step 1 |
 | `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated |
 | `honcho-postgres-password` | `openssl rand -hex 32` |
@@ -44,10 +44,27 @@ for the 24h refresh, run:
 kubectl -n water-agent annotate externalsecret --all force-sync=$(date +%s) --overwrite
 ```
 
-## 3. Install the Honcho memory plugin (once)
+## 3. One-time setup on the data volume
 
-Hermes ships Honcho as a catalog plugin. Install it onto the data volume, where
-it persists across restarts and image updates:
+These settings live in `/opt/data` and persist across restarts and image
+updates.
+
+Point Hermes at Gemini. The `config.yaml` that Hermes creates on first boot
+defaults to OpenRouter:
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes config set model.provider gemini
+```
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes config set model.base_url https://generativelanguage.googleapis.com/v1beta
+```
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes config set model.default gemini-3.8-flash
+```
+
+Hermes ships Honcho as a catalog plugin. Install it:
 
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes plugins install honcho --enable --yes-deps
@@ -57,7 +74,11 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes plugins install honcho
 kubectl -n water-agent rollout restart deploy/hermes-agent
 ```
 
-Then check that the agent reaches Honcho:
+Then check that the agent uses Gemini and reaches Honcho:
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes config show
+```
 
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
