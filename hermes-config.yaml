@@ -3,5 +3,5 @@
 # refuses to change them. Keys not set here stay editable at runtime.
 model:
   provider: gemini
-  default: gemini-3.8-flash
+  default: gemini-4-hydrogen
   base_url: https://generativelanguage.googleapis.com/v1beta
