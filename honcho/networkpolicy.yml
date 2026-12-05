@@ -1,0 +1,60 @@
+---
+# Honcho runs without auth, so only the agent may call its API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: honcho-api-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: honcho-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: hermes-agent
+      ports:
+        - port: 8000
+---
+# Postgres: Honcho on 5432, plus what CloudNativePG itself needs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: water-agent-postgres-ingress
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: water-agent
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [honcho-api, honcho-deriver]
+      ports:
+        - port: 5432
+    # The operator reads each instance's status on 8000; without this the
+    # Cluster never becomes ready.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: database
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+      ports:
+        - port: 8000
+        - port: 5432
+    # Instances reach each other for replication once instances > 1.
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: water-agent
+      ports:
+        - port: 8000
+        - port: 5432

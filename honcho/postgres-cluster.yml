@@ -1,0 +1,46 @@
+---
+# Postgres for Honcho, run by the CloudNativePG operator (cluster-wide, in the
+# `database` namespace). A Database must live in its Cluster's namespace, so
+# Honcho gets its own Cluster here instead of the shared database/cnpg one.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: water-agent
+spec:
+  # A primary and a replica on different nodes. A drain then switches the
+  # primary over to the replica; with one instance, CNPG's PodDisruptionBudget
+  # blocks the drain, and the node-local ssd-retain volume could not move.
+  instances: 2
+  affinity:
+    podAntiAffinityType: required
+  # Minimal flavor: no extensions bundled. pgvector comes from its own image
+  # below. Neither is a Deployment image, so the kustomize images:
+  # transformer does not pin them: bump both tags here, together.
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie
+  storage:
+    size: 10Gi
+    storageClass: ssd-retain
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  managed:
+    roles:
+      - name: honcho
+        ensure: present
+        login: true
+        passwordSecret:
+          name: cnpg-honcho-secret
+  postgresql:
+    # Mounted read-only as an image volume (Kubernetes 1.35+, PostgreSQL 18+).
+    # Must match the operand's PostgreSQL major and Debian release.
+    extensions:
+      - name: pgvector
+        image:
+          reference: ghcr.io/cloudnative-pg/pgvector:0.8.7-19-trixie
+    parameters:
+      max_connections: "100"
+      shared_buffers: "256MB"
