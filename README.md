@@ -6,7 +6,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 
 | Component | File | Notes |
 |-----------|------|-------|
-| hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
+| hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642. An initContainer installs the Honcho plugin |
 | honcho-api | `honcho.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho.yml` | Background worker that builds per-user memory |
 | honcho-postgres | `honcho-postgres.yml` | Postgres 17 + pgvector |
@@ -44,19 +44,20 @@ for the 24h refresh, run:
 kubectl -n water-agent annotate externalsecret --all force-sync=$(date +%s) --overwrite
 ```
 
-## 3. Install the Honcho memory plugin
+## 3. Check the Honcho memory plugin
 
-Hermes ships Honcho as a catalog plugin, so the image does not include it. Run
-the install once. It writes the plugin and its Python packages to `/opt/data`
-and sets `memory.provider: honcho` in `/opt/data/config.yaml`. Both persist
-across restarts and image updates.
+Hermes ships Honcho as a catalog plugin, so the image does not include it. The
+`install-honcho-plugin` initContainer in `deployment.yml` installs it before
+Hermes starts. It writes the plugin and its Python packages to `/opt/data`,
+sets `memory.provider: honcho` in `/opt/data/config.yaml`, and leaves a marker
+file at `/opt/data/plugins/honcho/.installed-by-k8s`. Later starts see the
+marker and skip the install. To force a reinstall, delete the marker and
+restart the pod.
+
+If the pod is stuck in `Init`, read the install log:
 
 ```bash
-kubectl -n water-agent exec deploy/hermes-agent -- hermes plugins install honcho --enable --yes-deps
-```
-
-```bash
-kubectl -n water-agent rollout restart deploy/hermes-agent
+kubectl -n water-agent logs deploy/hermes-agent -c install-honcho-plugin
 ```
 
 Check that the agent uses Gemini and reaches Honcho:
@@ -77,7 +78,8 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
 | API keys and tokens | `externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
 | Honcho models | `honcho-config` ConfigMap in `honcho.yml` | Editing the file in Git |
-| Memory provider, sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
+| Honcho plugin, memory provider | `/opt/data`, written by the `install-honcho-plugin` initContainer | Editing `deployment.yml` |
+| Sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
 
 `/etc/hermes/config.yaml` is a Hermes managed scope. Its keys override
 `/opt/data/config.yaml`, and `hermes config set` refuses to change them. Keys it
