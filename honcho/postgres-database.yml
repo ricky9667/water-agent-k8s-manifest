@@ -1,0 +1,23 @@
+---
+# pg_trgm and btree_gin ship with PostgreSQL itself; vector comes from the
+# pgvector image volume in postgres-cluster.yml. The operator creates them as
+# a superuser, so Honcho's own `CREATE EXTENSION IF NOT EXISTS` calls
+# short-circuit and the honcho role needs no extension privileges. vector is
+# last on purpose: Honcho fails hard until vector exists, but skips the
+# pg_trgm and btree_gin indexes for good if those are missing when its
+# migrations run.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: honcho
+spec:
+  name: honcho
+  cluster:
+    name: water-agent
+  ensure: present
+  owner: honcho
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: pg_trgm
+    - name: btree_gin
+    - name: vector

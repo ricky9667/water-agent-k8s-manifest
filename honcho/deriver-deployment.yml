@@ -1,0 +1,40 @@
+---
+# Background worker: derives memories, summaries and dreams from the queue,
+# and embeds messages. Restarts until honcho-api has run the migrations.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: honcho-deriver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: honcho-deriver
+  template:
+    metadata:
+      labels:
+        app: honcho-deriver
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: deriver
+          image: ghcr.io/plastic-labs/honcho
+          command: ["/app/.venv/bin/python", "-m", "src.deriver"]
+          envFrom:
+            - configMapRef:
+                name: honcho-config
+            - secretRef:
+                name: honcho-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 384Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi

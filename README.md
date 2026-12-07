@@ -1,0 +1,101 @@
+# water-agent
+
+Argo CD manifests for a [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
+`water-agent` namespace.
+
+| Component | File | Notes |
+|-----------|------|-------|
+| hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
+| honcho-api | `honcho/api-deployment.yml`, `honcho/api-service.yml` | Memory API on 8000; runs DB migrations on start |
+| honcho-deriver | `honcho/deriver-deployment.yml` | Background worker that builds per-user memory |
+| Postgres (`water-agent`) | `honcho/postgres-cluster.yml`, `honcho/postgres-database.yml` | CloudNativePG Cluster (PostgreSQL 19 minimal + pgvector image volume), a primary and a replica on different nodes, and the `honcho` Database |
+| Secrets | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` | From the `bitwarden-ricky-water-agent` store |
+
+## 1. Create the Discord bot
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications),
+   create an application and open **Bot**.
+2. Reset and copy the **Token**.
+3. Under **Privileged Gateway Intents**, turn on **Message Content Intent** and
+   **Server Members Intent**.
+4. Under **OAuth2 > URL Generator**, tick the scopes `bot` and
+   `applications.commands`. Then tick the permissions View Channels, Send
+   Messages, Send Messages in Threads, Create Public Threads, Read Message
+   History, Embed Links, Attach Files and Add Reactions. Open the generated URL
+   to add the bot to your server.
+5. Turn on Developer Mode (User Settings > Advanced). Then right-click each
+   person who may use the bot and choose **Copy User ID**.
+
+## 2. Add the Bitwarden secrets
+
+| Bitwarden key | Value |
+|---------------|-------|
+| `hermes-agent-api-server-key` | `openssl rand -hex 32` |
+| `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used by both Hermes and Honcho. Use a project with billing enabled: free-tier limits run out after a few agent turns |
+| `hermes-agent-discord-bot-token` | The bot token from step 1 |
+| `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated |
+| `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
+
+Then sync the app in Argo CD. To use the secrets right away instead of waiting
+for the 24h refresh, run:
+
+```bash
+kubectl -n water-agent annotate externalsecret --all force-sync=$(date +%s) --overwrite
+```
+
+## 3. Check the Honcho memory plugin
+
+Hermes ships Honcho as a catalog plugin, so the image does not include it.
+`hermes-config.yaml` sets `memory.provider: honcho`. When the plugin is missing,
+Hermes installs it from the catalog on the first agent start, which is the
+first message the bot handles. The plugin and its Python packages go to
+`/opt/data` and persist across restarts and image updates. That first reply
+takes longer while the install runs.
+
+If memory does not work, read the plugin state and the gateway log:
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes memory status
+```
+
+```bash
+kubectl -n water-agent logs deploy/hermes-agent
+```
+
+Check that the agent uses Gemini and reaches Honcho:
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes config show
+```
+
+```bash
+kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
+```
+
+## Where configuration lives
+
+| Setting | Where | Change it by |
+|---------|-------|--------------|
+| Model, provider, base URL, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
+| Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
+| API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml` and `honcho/postgres-role-secret.yml`, values in Bitwarden | Updating Bitwarden |
+| Honcho models and settings | `honcho/honcho-config.env`, generated into the `honcho-config` ConfigMap | Editing the file in Git. honcho-api and honcho-deriver restart on sync |
+| Honcho plugin code, sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
+
+`/etc/hermes/config.yaml` is a Hermes managed scope. Its keys override
+`/opt/data/config.yaml`, and `hermes config set` refuses to change them. Keys it
+does not set stay editable in the pod.
+
+## How memory works for many users
+
+- The bot replies in a server channel only when someone @mentions it, and it
+  opens a thread for each conversation.
+- Each Discord user gets their own session in a shared channel. They also get
+  their own Honcho peer, named by their Discord user ID, so facts about one
+  person don't end up in another person's profile.
+- All peers live in the `hermes` workspace on the self-hosted Honcho.
+- Only users listed in `hermes-agent-discord-allowed-users` can use the bot.
+  The bot has no shell or code execution (`agent.disabled_toolsets` in
+  `hermes-config.yaml`), so users can't reach Honcho's API directly and read
+  other people's memories.
