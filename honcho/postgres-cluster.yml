@@ -17,6 +17,10 @@ spec:
   # below. Neither is a Deployment image, so the kustomize images:
   # transformer does not pin them: bump both tags here, together.
   imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie
+  # The operator copies this to the instance pods; it also covers the
+  # pgvector image volume. From image-pull-secret.yml (root folder).
+  imagePullSecrets:
+    - name: image-pull-secret
   storage:
     size: 10Gi
     storageClass: ssd-retain

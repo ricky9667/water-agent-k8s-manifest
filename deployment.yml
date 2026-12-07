@@ -17,6 +17,9 @@ spec:
       labels:
         app: hermes-agent
     spec:
+      # From image-pull-secret.yml (root folder).
+      imagePullSecrets:
+        - name: image-pull-secret
       # No runAsNonRoot: the image's init runs as root to chown /opt/data,
       # then drops to UID 10000.
       securityContext:
