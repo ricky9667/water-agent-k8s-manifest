@@ -10,7 +10,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | honcho-api | `honcho/api-deployment.yml`, `honcho/api-service.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho/deriver-deployment.yml` | Background worker that builds per-user memory |
 | Postgres (`water-agent`) | `honcho/postgres-cluster.yml`, `honcho/postgres-database.yml` | CloudNativePG Cluster (PostgreSQL 19 minimal + pgvector image volume), a primary and a replica on different nodes, and the `honcho` Database |
-| Secrets | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` | From the `bitwarden-ricky-water-agent` store |
+| Secrets | `externalsecret.yml`, `image-pull-secret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` | From the `bitwarden-ricky-water-agent` store |
 
 ## 1. Create the Discord bot
 
@@ -36,6 +36,26 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | `hermes-agent-discord-bot-token` | The bot token from step 1 |
 | `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated |
 | `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
+| `dockerhub-credential-json` | Registry logins for `dhi.io` and `docker.io`, as Docker `config.json` JSON (below). Every pod pulls with it |
+
+`dockerhub-credential-json` holds this JSON. Each `auth` is
+`base64("<Docker Hub username>:<Docker Hub access token>")`. The same Docker
+Hub login works for both registries:
+
+```json
+{
+  "auths": {
+    "dhi.io": { "auth": "<base64 of username:token>" },
+    "docker.io": { "auth": "<base64 of username:token>" }
+  }
+}
+```
+
+To make the `auth` value:
+
+```bash
+printf '%s' '<username>:<token>' | base64
+```
 
 Then sync the app in Argo CD. To use the secrets right away instead of waiting
 for the 24h refresh, run:

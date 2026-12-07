@@ -13,6 +13,9 @@ spec:
       labels:
         app: honcho-api
     spec:
+      # From image-pull-secret.yml (root folder).
+      imagePullSecrets:
+        - name: image-pull-secret
       securityContext:
         seccompProfile:
           type: RuntimeDefault
