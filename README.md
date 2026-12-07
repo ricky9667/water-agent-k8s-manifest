@@ -119,3 +119,10 @@ does not set stay editable in the pod.
   The bot has no shell or code execution (`agent.disabled_toolsets` in
   `hermes-config.yaml`), so users can't reach Honcho's API directly and read
   other people's memories.
+
+## Security baseline
+
+- `agent.disabled_toolsets` in `hermes-config.yaml` removes `terminal`, `code_execution` and `file` for every Discord user and every delegated subagent.
+- `terminal` and `code_execution`: a shell or Python could call honcho-api directly and read other users' memories, or run whatever a crafted message asks for.
+- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `GEMINI_API_KEY`, `DISCORD_BOT_TOKEN` and `API_SERVER_KEY`.
+- All other default toolsets stay on; review them before you enable new credentials or backends.

@@ -18,3 +18,7 @@ agent:
   disabled_toolsets:
     - terminal
     - code_execution
+    # No file tools either: a file read of /proc/self/environ returns the
+    # pod's env vars, which hold GEMINI_API_KEY, DISCORD_BOT_TOKEN and
+    # API_SERVER_KEY (injected via envFrom).
+    - file
