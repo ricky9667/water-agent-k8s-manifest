@@ -27,6 +27,56 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      # Installs the catalog plugins onto the data volume before Hermes starts.
+      # Catalog names only: each install clones the reviewed SHA pinned in the
+      # Hermes catalog. --no-enable because plugins.enabled in
+      # hermes-config.yaml decides what loads. A plugin whose directory is
+      # already there is left alone, so a restart does not reinstall it.
+      initContainers:
+        - name: install-plugins
+          image: nousresearch/hermes-agent
+          # command, not args: skips the image's s6 entrypoint, which needs
+          # root and PID 1. The venv CLI runs fine as UID 10000.
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              # $1 = catalog name, $2 = directory under $HERMES_HOME/plugins
+              # (the plugin.yaml name, which is what the installer uses).
+              ensure_plugin() {
+                if [ -f "$HERMES_HOME/plugins/$2/plugin.yaml" ]; then
+                  echo "plugin $2 already installed"
+                  return 0
+                fi
+                /opt/hermes/.venv/bin/hermes plugins install "$1" --no-enable
+                if [ ! -f "$HERMES_HOME/plugins/$2/plugin.yaml" ]; then
+                  echo "install of $1 did not create $HERMES_HOME/plugins/$2" >&2
+                  exit 1
+                fi
+              }
+              ensure_plugin manyhands manyhands
+              ensure_plugin agent-security-guard agent-security-guard-plugin
+          env:
+            - name: HERMES_HOME
+              value: /opt/data
+          securityContext:
+            runAsUser: 10000
+            runAsGroup: 10000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
       containers:
         - name: hermes
           # Tag is pinned in kustomization.yaml (images:).
@@ -54,8 +104,12 @@ spec:
               value: "true"
             - name: DISCORD_AUTO_THREAD
               value: "true"
+            # agent-security-guard writes its audit trail to
+            # $XDG_STATE_HOME/agent-security-guard; keep it on the volume.
+            - name: XDG_STATE_HOME
+              value: /opt/data/state
           # From externalsecret.yml: API_SERVER_KEY, GEMINI_API_KEY,
-          # DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS.
+          # DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS, DISCORD_ALLOWED_ROLES.
           envFrom:
             - secretRef:
                 name: hermes-agent-secrets
@@ -97,6 +151,14 @@ spec:
             - name: config
               mountPath: /etc/hermes/config.yaml
               subPath: config.yaml
+            # agent-security-guard reads /etc/agent-security-guard/guard.yaml
+            # first, and its mode switch refuses to override that file, so
+            # the agent cannot turn its own guard off. Whole directory, no
+            # subPath. The ConfigMap name carries a content hash, so an edit
+            # to guard.yaml rolls the pod.
+            - name: guard-config
+              mountPath: /etc/agent-security-guard
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -106,3 +168,7 @@ spec:
         - name: config
           configMap:
             name: hermes-config
+        - name: guard-config
+          configMap:
+            name: agent-security-guard-config
+            defaultMode: 0444

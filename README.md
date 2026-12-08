@@ -34,7 +34,8 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | `hermes-agent-api-server-key` | `openssl rand -hex 32` |
 | `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used by both Hermes and Honcho. Use a project with billing enabled: free-tier limits run out after a few agent turns |
 | `hermes-agent-discord-bot-token` | The bot token from step 1 |
-| `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated |
+| `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated. User IDs only: a role ID here matches no one |
+| `hermes-agent-discord-allowed-roles` | Role IDs (right-click a role > **Copy Role ID**), comma-separated. Anyone with one of these roles may use the bot |
 | `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
 | `dockerhub-credential-json` | Registry logins for `dhi.io` and `docker.io`, as Docker `config.json` JSON (below). Every pod pulls with it |
 
@@ -115,7 +116,8 @@ does not set stay editable in the pod.
   their own Honcho peer, named by their Discord user ID, so facts about one
   person don't end up in another person's profile.
 - All peers live in the `hermes` workspace on the self-hosted Honcho.
-- Only users listed in `hermes-agent-discord-allowed-users` can use the bot.
+- Only users listed in `hermes-agent-discord-allowed-users`, or with a role in
+  `hermes-agent-discord-allowed-roles`, can use the bot.
   The bot has no shell or code execution (`agent.disabled_toolsets` in
   `hermes-config.yaml`), so users can't reach Honcho's API directly and read
   other people's memories.
@@ -126,3 +128,32 @@ does not set stay editable in the pod.
 - `terminal` and `code_execution`: a shell or Python could call honcho-api directly and read other users' memories, or run whatever a crafted message asks for.
 - `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `GEMINI_API_KEY`, `DISCORD_BOT_TOKEN` and `API_SERVER_KEY`.
 - All other default toolsets stay on; review them before you enable new credentials or backends.
+
+## Plugins
+
+The `install-plugins` initContainer in `deployment.yml` installs these from the
+Hermes plugin catalog (catalog names only, so each install uses the reviewed
+SHA the catalog pins) into `/opt/data/plugins`. It skips a plugin whose
+directory already exists. `plugins.enabled` in `hermes-config.yaml` turns them on.
+
+| Plugin (catalog name) | Directory | Config |
+|-----------------------|-----------|--------|
+| `manyhands` | `/opt/data/plugins/manyhands` | `plugins.entries.manyhands.settings` in `hermes-config.yaml`. Roster, roles, per-person tools and budgets live in its SQLite file under `/opt/data/plugin-data/manyhands` and change only through `/many` commands |
+| `agent-security-guard` | `/opt/data/plugins/agent-security-guard-plugin` | `guard.yaml`, generated into the `agent-security-guard-config` ConfigMap and mounted read-only at `/etc/agent-security-guard`. Audit trail in `/opt/data/state/agent-security-guard` |
+
+manyhands has no "ask" state here: its owner approvals go to a DM, which it
+cannot reach on Discord. Honcho still owns memory, so don't grant anyone
+`manyhands_remember`, `manyhands_recall` or `manyhands_share`.
+
+### Switch the guard from monitor to autonomous-safe
+
+`guard.yaml` starts in `mode: monitor`, which only records what the guard
+would have blocked. Once the audit trail looks right:
+
+1. Change `mode: monitor` to `mode: autonomous-safe` in `guard.yaml`.
+2. Commit, push and sync. The ConfigMap name changes, so the pod restarts with
+   the new mode.
+
+Neither the agent nor the guard's own mode switch can change this file. To go
+back, set `mode: monitor` again. Don't use the `AGENT_SECURITY_GUARD_MODE` env
+var: it overrides the file.

@@ -1,0 +1,11 @@
+# agent-security-guard policy, mounted read-only at
+# /etc/agent-security-guard/guard.yaml. That path wins over guard.yaml in
+# /opt/data, and the plugin's mode switch refuses to change it.
+#
+# The guard applies this file as written or not at all: an unknown key or a
+# bad value makes it fall back to its built-in defaults. Keys left out keep
+# their defaults.
+#
+# monitor: never blocks, only records what it would have blocked. Switch to
+# autonomous-safe once the audit trail looks right (see README.md).
+mode: monitor

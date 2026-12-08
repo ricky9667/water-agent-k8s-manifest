@@ -22,3 +22,22 @@ agent:
     # pod's env vars, which hold GEMINI_API_KEY, DISCORD_BOT_TOKEN and
     # API_SERVER_KEY (injected via envFrom).
     - file
+# Catalog plugins, installed onto /opt/data/plugins by the install-plugins
+# initContainer in deployment.yml. Names are the plugin.yaml names. This list
+# replaces any plugins.enabled in /opt/data/config.yaml, so a plugin enabled
+# at runtime stays off unless it is listed here. Memory providers (Honcho) are
+# not gated by this list.
+plugins:
+  enabled:
+    - manyhands
+    - agent-security-guard-plugin
+  entries:
+    manyhands:
+      settings:
+        # No "ask" state: an ask goes to the owner's DM, and manyhands cannot
+        # resolve a DM on Discord, so every ask would fail. An empty list
+        # means "use each role's default ask bucket", so the list names one
+        # tool instead: terminal, which disabled_toolsets already removes.
+        # Every other tool is then allow or never.
+        approval_tools:
+          - terminal
