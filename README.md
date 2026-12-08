@@ -34,7 +34,8 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | `hermes-agent-api-server-key` | `openssl rand -hex 32` |
 | `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used by both Hermes and Honcho. Use a project with billing enabled: free-tier limits run out after a few agent turns |
 | `hermes-agent-discord-bot-token` | The bot token from step 1 |
-| `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated |
+| `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated. User IDs only: a role ID here matches no one |
+| `hermes-agent-discord-allowed-roles` | Role IDs (right-click a role > **Copy Role ID**), comma-separated. Anyone with one of these roles may use the bot |
 | `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
 | `dockerhub-credential-json` | Registry logins for `dhi.io` and `docker.io`, as Docker `config.json` JSON (below). Every pod pulls with it |
 
@@ -115,7 +116,8 @@ does not set stay editable in the pod.
   their own Honcho peer, named by their Discord user ID, so facts about one
   person don't end up in another person's profile.
 - All peers live in the `hermes` workspace on the self-hosted Honcho.
-- Only users listed in `hermes-agent-discord-allowed-users` can use the bot.
+- Only users listed in `hermes-agent-discord-allowed-users`, or with a role in
+  `hermes-agent-discord-allowed-roles`, can use the bot.
   The bot has no shell or code execution (`agent.disabled_toolsets` in
   `hermes-config.yaml`), so users can't reach Honcho's API directly and read
   other people's memories.
