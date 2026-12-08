@@ -32,7 +32,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | Bitwarden key | Value |
 |---------------|-------|
 | `hermes-agent-api-server-key` | `openssl rand -hex 32` |
-| `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used by both Hermes and Honcho. Use a project with billing enabled: free-tier limits run out after a few agent turns |
+| `hermes-agent-gemini-api-key` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), used only by Honcho. Keep its Google Cloud project **without** a billing account so it stays on the free tier and cannot be charged |
 | `hermes-agent-discord-bot-token` | The bot token from step 1 |
 | `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated. User IDs only: a role ID here matches no one |
 | `hermes-agent-discord-allowed-roles` | Role IDs (right-click a role > **Copy Role ID**), comma-separated. Anyone with one of these roles may use the bot |
@@ -65,7 +65,33 @@ for the 24h refresh, run:
 kubectl -n water-agent annotate externalsecret --all force-sync=$(date +%s) --overwrite
 ```
 
-## 3. Check the Honcho memory plugin
+## 3. Sign in to ChatGPT
+
+Hermes runs on a ChatGPT subscription through its `openai-codex` provider
+(`hermes-config.yaml`), so model turns use the plan, not a per-token bill.
+The sign-in is not in Git or Bitwarden: Hermes keeps it in
+`/opt/data/auth.json` on the `water-agent-data` PVC and rewrites the file
+when it refreshes the tokens, so it can't be a read-only Secret. Sign in once
+after the first sync:
+
+```bash
+kubectl -n water-agent exec -it deploy/hermes-agent -c hermes -- sh -c 'HERMES_HOME=/opt/data hermes auth add openai-codex && chown 10000:10000 /opt/data/auth.json'
+```
+
+It prints a URL and a code (device-code login, no browser in the pod). Open
+the URL on any device, sign in with the ChatGPT account and enter the code.
+`kubectl exec` runs as root, so the `chown` hands the file to the UID Hermes
+runs as. Then restart the pod:
+
+```bash
+kubectl -n water-agent rollout restart deploy/hermes-agent
+```
+
+Argo CD never touches the volume's contents, so syncs keep the sign-in. Sign
+in again only if the PVC is lost or the sign-in is revoked. Keep `replicas: 1`:
+two pods refreshing the same sign-in can log each other out.
+
+## 4. Check the Honcho memory plugin
 
 Hermes ships Honcho as a catalog plugin, so the image does not include it.
 `hermes-config.yaml` sets `memory.provider: honcho`. When the plugin is missing,
@@ -84,7 +110,7 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes memory status
 kubectl -n water-agent logs deploy/hermes-agent
 ```
 
-Check that the agent uses Gemini and reaches Honcho:
+Check that the agent uses the ChatGPT sign-in and reaches Honcho:
 
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes config show
@@ -98,7 +124,8 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 
 | Setting | Where | Change it by |
 |---------|-------|--------------|
-| Model, provider, base URL, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
+| Model, provider, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
+| ChatGPT sign-in | `/opt/data/auth.json` on the `water-agent-data` PVC | `hermes auth add openai-codex` in the pod (step 3) |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
 | API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml` and `honcho/postgres-role-secret.yml`, values in Bitwarden | Updating Bitwarden |
 | Honcho models and settings | `honcho/honcho-config.env`, generated into the `honcho-config` ConfigMap | Editing the file in Git. honcho-api and honcho-deriver restart on sync |
@@ -126,7 +153,7 @@ does not set stay editable in the pod.
 
 - `agent.disabled_toolsets` in `hermes-config.yaml` removes `terminal`, `code_execution` and `file` for every Discord user and every delegated subagent.
 - `terminal` and `code_execution`: a shell or Python could call honcho-api directly and read other users' memories, or run whatever a crafted message asks for.
-- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `GEMINI_API_KEY`, `DISCORD_BOT_TOKEN` and `API_SERVER_KEY`.
+- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `DISCORD_BOT_TOKEN` and `API_SERVER_KEY`, and a read of `/opt/data/auth.json` would return the ChatGPT sign-in.
 - All other default toolsets stay on; review them before you enable new credentials or backends.
 
 ## Plugins

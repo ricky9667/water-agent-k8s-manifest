@@ -108,8 +108,9 @@ spec:
             # $XDG_STATE_HOME/agent-security-guard; keep it on the volume.
             - name: XDG_STATE_HOME
               value: /opt/data/state
-          # From externalsecret.yml: API_SERVER_KEY, GEMINI_API_KEY,
-          # DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS, DISCORD_ALLOWED_ROLES.
+          # From externalsecret.yml: API_SERVER_KEY, DISCORD_BOT_TOKEN,
+          # DISCORD_ALLOWED_USERS, DISCORD_ALLOWED_ROLES. The model sign-in
+          # is /opt/data/auth.json on the data volume, not an env var.
           envFrom:
             - secretRef:
                 name: hermes-agent-secrets

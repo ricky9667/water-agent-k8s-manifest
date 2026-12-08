@@ -1,10 +1,13 @@
 # Hermes managed scope, mounted at /etc/hermes/config.yaml. Keys set here
 # override /opt/data/config.yaml on the data volume, and `hermes config set`
 # refuses to change them. Keys not set here stay editable at runtime.
+# Runs on a ChatGPT subscription through the Codex sign-in, so model turns are
+# not billed per token. The sign-in is not in Git: it lives in
+# /opt/data/auth.json on the data volume (README step 3). If your plan does
+# not include GPT-6.2, use gpt-6-sol.
 model:
-  provider: gemini
-  default: gemini-4-hydrogen
-  base_url: https://generativelanguage.googleapis.com/v1beta
+  provider: openai-codex
+  default: gpt-6.2-sol
 # Honcho is a catalog plugin in v0.23.6. When the plugin is missing from
 # /opt/data/plugins, Hermes installs it from the catalog on the first agent
 # start and keeps it on the data volume.
@@ -19,8 +22,9 @@ agent:
     - terminal
     - code_execution
     # No file tools either: a file read of /proc/self/environ returns the
-    # pod's env vars, which hold GEMINI_API_KEY, DISCORD_BOT_TOKEN and
-    # API_SERVER_KEY (injected via envFrom).
+    # pod's env vars, which hold DISCORD_BOT_TOKEN and API_SERVER_KEY
+    # (injected via envFrom), and /opt/data/auth.json holds the ChatGPT
+    # sign-in.
     - file
 # Catalog plugins, installed onto /opt/data/plugins by the install-plugins
 # initContainer in deployment.yml. Names are the plugin.yaml names. This list
