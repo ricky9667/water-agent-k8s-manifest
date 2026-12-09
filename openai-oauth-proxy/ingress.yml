@@ -12,7 +12,7 @@ spec:
   ingressClassName: tailscale
   defaultBackend:
     service:
-      name: openai-proxy-ricky-admin
+      name: openai-proxy-ricky
       port:
         name: admin
   tls:
