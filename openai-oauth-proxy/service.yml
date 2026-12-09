@@ -3,10 +3,10 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: openai-oauth-proxy
+  name: openai-proxy-ricky
 spec:
   selector:
-    app: openai-oauth-proxy
+    app: openai-proxy-ricky
   ports:
     - name: http
       port: 8080
@@ -17,10 +17,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: openai-oauth-proxy-admin
+  name: openai-proxy-ricky-admin
 spec:
   selector:
-    app: openai-oauth-proxy
+    app: openai-proxy-ricky
   ports:
     - name: admin
       port: 8081

@@ -40,7 +40,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
 | `openai-oauth-proxy-token` | `openssl rand -hex 32`. Hermes's bearer token for the model proxy |
 | `openai-oauth-proxy-metrics-token` | `openssl rand -hex 32`, different from the one above. Protects the proxy's `/metrics` |
-| `openai-oauth-proxy-admin-origin` | `https://openai-oauth-proxy-admin.<tailnet>.ts.net`, with your tailnet's MagicDNS name (Tailscale admin console > **DNS**). Exact, no trailing slash: the sign-in page refuses any other origin |
+| `openai-oauth-proxy-admin-origin` | `https://openai-proxy-ricky.<tailnet>.ts.net`, with your tailnet's MagicDNS name (Tailscale admin console > **DNS**). Exact, no trailing slash: the sign-in page refuses any other origin |
 | `dockerhub-credential-json` | Registry logins for `dhi.io` and `docker.io`, as Docker `config.json` JSON (below). Every pod pulls with it |
 
 `dockerhub-credential-json` holds this JSON. Each `auth` is
@@ -76,20 +76,19 @@ Hermes runs on a ChatGPT subscription through
 (`openai-oauth-proxy/`), so model turns use the plan, not a per-token bill.
 The proxy runs OpenAI's Codex App Server, which does the sign-in and the
 token refresh. The sign-in is not in Git or Bitwarden: it lives on the
-`openai-oauth-proxy-data` PVC. Hermes only holds the proxy's bearer token.
+`openai-proxy-ricky-data` PVC. Hermes only holds the proxy's bearer token.
 
 Sign in once after the first sync, from a device on your tailnet:
 
-1. In Argo CD, wait for the `openai-oauth-proxy-admin` Ingress to get its
-   address. The Tailscale operator names the device
-   `openai-oauth-proxy-admin`.
-2. Open `https://openai-oauth-proxy-admin.<tailnet>.ts.net`. It must be the
+1. In Argo CD, wait for the `openai-proxy-ricky` Ingress to get its
+   address. The Tailscale operator names the device `openai-proxy-ricky`.
+2. Open `https://openai-proxy-ricky.<tailnet>.ts.net`. It must be the
    same origin as the `openai-oauth-proxy-admin-origin` Bitwarden entry.
 3. Start the device sign-in. The page shows a code and a link to
    `auth.openai.com/codex/device`. Sign in there with the ChatGPT account and
    enter the code.
 
-Until then the proxy pod shows as not ready in Argo CD and the bot's model
+Until then the `openai-proxy-ricky-0` pod shows as not ready in Argo CD and the bot's model
 calls fail with `authentication_required`. It turns ready on its own after
 the sign-in: no restart needed, for the proxy or for Hermes.
 
@@ -137,7 +136,7 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 | Setting | Where | Change it by |
 |---------|-------|--------------|
 | Model, provider, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
-| ChatGPT sign-in | `/data/codex` on the `openai-oauth-proxy-data` PVC | The proxy's sign-in page on the tailnet (step 3) |
+| ChatGPT sign-in | `/data/codex` on the `openai-proxy-ricky-data` PVC | The proxy's sign-in page on the tailnet (step 3) |
 | Model proxy version | `images:` in `openai-oauth-proxy/kustomization.yaml`, pinned by digest | Editing the digest in Git |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
 | API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` and `openai-oauth-proxy/externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
@@ -166,7 +165,7 @@ does not set stay editable in the pod.
 
 - `agent.disabled_toolsets` in `hermes-config.yaml` removes `terminal`, `code_execution` and `file` for every Discord user and every delegated subagent.
 - `terminal` and `code_execution`: a shell or Python could call honcho-api directly and read other users' memories, or run whatever a crafted message asks for.
-- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `DISCORD_BOT_TOKEN`, `API_SERVER_KEY` and `OPENAI_PROXY_API_KEY`. The ChatGPT sign-in is not in this pod: it stays in openai-oauth-proxy.
+- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `DISCORD_BOT_TOKEN`, `API_SERVER_KEY` and `OPENAI_PROXY_API_KEY`. The ChatGPT sign-in is not in this pod: it stays in the `openai-proxy-ricky` pod.
 - All other default toolsets stay on; review them before you enable new credentials or backends.
 
 ## Plugins

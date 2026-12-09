@@ -6,11 +6,11 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: openai-oauth-proxy
+  name: openai-proxy-ricky
 spec:
   podSelector:
     matchLabels:
-      app: openai-oauth-proxy
+      app: openai-proxy-ricky
   policyTypes:
     - Ingress
     - Egress

@@ -4,17 +4,17 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: openai-oauth-proxy
+  name: openai-proxy-ricky
 spec:
-  serviceName: openai-oauth-proxy
+  serviceName: openai-proxy-ricky
   replicas: 1
   selector:
     matchLabels:
-      app: openai-oauth-proxy
+      app: openai-proxy-ricky
   template:
     metadata:
       labels:
-        app: openai-oauth-proxy
+        app: openai-proxy-ricky
     spec:
       automountServiceAccountToken: false
       # Lets in-flight turns finish before the pod stops.
@@ -49,7 +49,7 @@ spec:
           # ADMIN_ORIGIN.
           envFrom:
             - secretRef:
-                name: openai-oauth-proxy
+                name: openai-proxy-ricky
           ports:
             - name: http
               containerPort: 8080
@@ -94,7 +94,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: openai-oauth-proxy-data
+            claimName: openai-proxy-ricky-data
         - name: tmp
           emptyDir:
             medium: Memory

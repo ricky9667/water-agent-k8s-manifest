@@ -1,7 +1,7 @@
 # Hermes managed scope, mounted at /etc/hermes/config.yaml. Keys set here
 # override /opt/data/config.yaml on the data volume, and `hermes config set`
 # refuses to change them. Keys not set here stay editable at runtime.
-# Runs on a ChatGPT subscription through openai-oauth-proxy (the
+# Runs on a ChatGPT subscription through openai-proxy-ricky (the
 # openai-oauth-proxy/ folder), so model turns are not billed per token. The
 # ChatGPT sign-in lives in the proxy, not in Hermes (README step 3).
 # key_env names the env var holding the proxy's bearer token
@@ -9,7 +9,7 @@
 # Codex; if GPT-6.2 is not in it, use gpt-6-sol.
 model:
   provider: custom
-  base_url: http://openai-oauth-proxy:8080/v1
+  base_url: http://openai-proxy-ricky:8080/v1
   key_env: OPENAI_PROXY_API_KEY
   default: gpt-6.2-sol
 # Honcho is a catalog plugin in v0.23.6. When the plugin is missing from

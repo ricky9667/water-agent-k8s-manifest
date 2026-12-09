@@ -4,7 +4,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: openai-oauth-proxy-data
+  name: openai-proxy-ricky-data
   annotations:
     # Keep the sign-in if the manifest is renamed or removed from Git.
     argocd.argoproj.io/sync-options: Prune=false
