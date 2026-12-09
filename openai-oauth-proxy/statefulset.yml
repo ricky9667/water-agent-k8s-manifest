@@ -45,7 +45,7 @@ spec:
             # Ingress can reach it; networkpolicy.yml limits who can.
             - name: ADMIN_HOST
               value: "0.0.0.0"
-          # From externalsecret.yml: BIFROST_PROXY_TOKEN, METRICS_TOKEN,
+          # From externalsecret.yml: PROXY_TOKEN, METRICS_TOKEN,
           # ADMIN_ORIGIN.
           envFrom:
             - secretRef:

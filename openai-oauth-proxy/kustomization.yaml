@@ -20,4 +20,4 @@ resources:
 # take the digest of a newer vX.Y.Z tag from the repo's GHCR package.
 images:
   - name: ghcr.io/xanonymous-github/openai-oauth-proxy
-    digest: sha256:b7d7899e5ed648f86999eec3add5caa274857aebb895f8f7440e5c8632c4128e # v0.0.47
+    digest: sha256:0bad809b583d49c91bc11a636a22d5196ecfb59fed14e42d716ac2f576c1b608 # v0.1.0
