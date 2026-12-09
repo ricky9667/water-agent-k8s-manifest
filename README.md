@@ -7,10 +7,11 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | Component | File | Notes |
 |-----------|------|-------|
 | hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
+| openai-oauth-proxy | `openai-oauth-proxy/` | [OpenAI-compatible proxy](https://github.com/Xanonymous-GitHub/openai-oauth-proxy) signed in to a ChatGPT subscription. Hermes's model on 8080; sign-in page on the tailnet |
 | honcho-api | `honcho/api-deployment.yml`, `honcho/api-service.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho/deriver-deployment.yml` | Background worker that builds per-user memory |
 | Postgres (`water-agent`) | `honcho/postgres-cluster.yml`, `honcho/postgres-database.yml` | CloudNativePG Cluster (PostgreSQL 19 minimal + pgvector image volume), a primary and a replica on different nodes, and the `honcho` Database |
-| Secrets | `externalsecret.yml`, `image-pull-secret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` | From the `bitwarden-ricky-water-agent` store |
+| Secrets | `externalsecret.yml`, `image-pull-secret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml`, `openai-oauth-proxy/externalsecret.yml` | From the `bitwarden-ricky-water-agent` store |
 
 ## 1. Create the Discord bot
 
@@ -37,6 +38,9 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 | `hermes-agent-discord-allowed-users` | The user IDs from step 1, comma-separated. User IDs only: a role ID here matches no one |
 | `hermes-agent-discord-allowed-roles` | Role IDs (right-click a role > **Copy Role ID**), comma-separated. Anyone with one of these roles may use the bot |
 | `honcho-postgres-password` | `openssl rand -hex 32`. Password of the `honcho` Postgres role |
+| `openai-oauth-proxy-token` | `openssl rand -hex 32`. Hermes's bearer token for the model proxy |
+| `openai-oauth-proxy-metrics-token` | `openssl rand -hex 32`, different from the one above. Protects the proxy's `/metrics` |
+| `openai-oauth-proxy-admin-origin` | `https://openai-oauth-proxy-admin.<tailnet>.ts.net`, with your tailnet's MagicDNS name (Tailscale admin console > **DNS**). Exact, no trailing slash: the sign-in page refuses any other origin |
 | `dockerhub-credential-json` | Registry logins for `dhi.io` and `docker.io`, as Docker `config.json` JSON (below). Every pod pulls with it |
 
 `dockerhub-credential-json` holds this JSON. Each `auth` is
@@ -67,29 +71,37 @@ kubectl -n water-agent annotate externalsecret --all force-sync=$(date +%s) --ov
 
 ## 3. Sign in to ChatGPT
 
-Hermes runs on a ChatGPT subscription through its `openai-codex` provider
-(`hermes-config.yaml`), so model turns use the plan, not a per-token bill.
-The sign-in is not in Git or Bitwarden: Hermes keeps it in
-`/opt/data/auth.json` on the `water-agent-data` PVC and rewrites the file
-when it refreshes the tokens, so it can't be a read-only Secret. Sign in once
-after the first sync:
+Hermes runs on a ChatGPT subscription through
+[openai-oauth-proxy](https://github.com/Xanonymous-GitHub/openai-oauth-proxy)
+(`openai-oauth-proxy/`), so model turns use the plan, not a per-token bill.
+The proxy runs OpenAI's Codex App Server, which does the sign-in and the
+token refresh. The sign-in is not in Git or Bitwarden: it lives on the
+`openai-oauth-proxy-data` PVC. Hermes only holds the proxy's bearer token.
 
-```bash
-kubectl -n water-agent exec -it deploy/hermes-agent -c hermes -- sh -c 'HERMES_HOME=/opt/data hermes auth add openai-codex && chown 10000:10000 /opt/data/auth.json'
-```
+Sign in once after the first sync, from a device on your tailnet:
 
-It prints a URL and a code (device-code login, no browser in the pod). Open
-the URL on any device, sign in with the ChatGPT account and enter the code.
-`kubectl exec` runs as root, so the `chown` hands the file to the UID Hermes
-runs as. Then restart the pod:
+1. In Argo CD, wait for the `openai-oauth-proxy-admin` Ingress to get its
+   address. The Tailscale operator names the device
+   `openai-oauth-proxy-admin`.
+2. Open `https://openai-oauth-proxy-admin.<tailnet>.ts.net`. It must be the
+   same origin as the `openai-oauth-proxy-admin-origin` Bitwarden entry.
+3. Start the device sign-in. The page shows a code and a link to
+   `auth.openai.com/codex/device`. Sign in there with the ChatGPT account and
+   enter the code.
 
-```bash
-kubectl -n water-agent rollout restart deploy/hermes-agent
-```
+Until then the proxy pod shows as not ready in Argo CD and the bot's model
+calls fail with `authentication_required`. It turns ready on its own after
+the sign-in: no restart needed, for the proxy or for Hermes.
 
 Argo CD never touches the volume's contents, so syncs keep the sign-in. Sign
-in again only if the PVC is lost or the sign-in is revoked. Keep `replicas: 1`:
-two pods refreshing the same sign-in can log each other out.
+in again only if the PVC is lost or the sign-in is revoked; the pod going
+not ready is the sign. Log out from the same page. Keep `replicas: 1`.
+
+The sign-in page has no password. The Tailscale Ingress keeps it on your
+tailnet and `openai-oauth-proxy/networkpolicy.yml` lets in only the Tailscale
+operator's proxy pods, from the `tailscale` namespace. If your operator runs
+in another namespace, change it there. Never expose port 8081 on a public
+Ingress.
 
 ## 4. Check the Honcho memory plugin
 
@@ -110,7 +122,7 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes memory status
 kubectl -n water-agent logs deploy/hermes-agent
 ```
 
-Check that the agent uses the ChatGPT sign-in and reaches Honcho:
+Check that the agent uses the proxy and reaches Honcho:
 
 ```bash
 kubectl -n water-agent exec deploy/hermes-agent -- hermes config show
@@ -125,9 +137,10 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 | Setting | Where | Change it by |
 |---------|-------|--------------|
 | Model, provider, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
-| ChatGPT sign-in | `/opt/data/auth.json` on the `water-agent-data` PVC | `hermes auth add openai-codex` in the pod (step 3) |
+| ChatGPT sign-in | `/data/codex` on the `openai-oauth-proxy-data` PVC | The proxy's sign-in page on the tailnet (step 3) |
+| Model proxy version | `images:` in `openai-oauth-proxy/kustomization.yaml`, pinned by digest | Editing the digest in Git |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
-| API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml` and `honcho/postgres-role-secret.yml`, values in Bitwarden | Updating Bitwarden |
+| API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` and `openai-oauth-proxy/externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
 | Honcho models and settings | `honcho/honcho-config.env`, generated into the `honcho-config` ConfigMap | Editing the file in Git. honcho-api and honcho-deriver restart on sync |
 | Honcho plugin code, sessions, skills | `/opt/data` on the `water-agent-data` PVC | Hermes at runtime |
 
@@ -153,7 +166,7 @@ does not set stay editable in the pod.
 
 - `agent.disabled_toolsets` in `hermes-config.yaml` removes `terminal`, `code_execution` and `file` for every Discord user and every delegated subagent.
 - `terminal` and `code_execution`: a shell or Python could call honcho-api directly and read other users' memories, or run whatever a crafted message asks for.
-- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `DISCORD_BOT_TOKEN` and `API_SERVER_KEY`, and a read of `/opt/data/auth.json` would return the ChatGPT sign-in.
+- `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `DISCORD_BOT_TOKEN`, `API_SERVER_KEY` and `OPENAI_PROXY_API_KEY`. The ChatGPT sign-in is not in this pod: it stays in openai-oauth-proxy.
 - All other default toolsets stay on; review them before you enable new credentials or backends.
 
 ## Plugins

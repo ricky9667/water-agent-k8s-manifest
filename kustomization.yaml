@@ -12,6 +12,7 @@ resources:
   - service.yml
   - networkpolicy.yml
   - honcho
+  - openai-oauth-proxy
 
 configMapGenerator:
   - name: hermes-config

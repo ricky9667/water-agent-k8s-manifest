@@ -1,0 +1,18 @@
+---
+# Holds the ChatGPT sign-in (CODEX_HOME) and stored conversations. Treat the
+# volume and any backup of it as a credential.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openai-oauth-proxy-data
+  annotations:
+    # Keep the sign-in if the manifest is renamed or removed from Git.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  storageClassName: ssd-retain
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # Only increases are allowed after creation.
+      storage: 2Gi

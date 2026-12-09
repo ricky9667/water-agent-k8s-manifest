@@ -1,0 +1,101 @@
+---
+# Single replica by design: one ChatGPT account, one Codex App Server.
+# Adapted from the upstream deploy/base/statefulset.yaml.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: openai-oauth-proxy
+spec:
+  serviceName: openai-oauth-proxy
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openai-oauth-proxy
+  template:
+    metadata:
+      labels:
+        app: openai-oauth-proxy
+    spec:
+      automountServiceAccountToken: false
+      # Lets in-flight turns finish before the pod stops.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: proxy
+          # Digest is pinned in kustomization.yaml (images:).
+          image: ghcr.io/xanonymous-github/openai-oauth-proxy
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: CODEX_HOME
+              value: /data/codex
+            # The sign-in page listens on all interfaces so the Tailscale
+            # Ingress can reach it; networkpolicy.yml limits who can.
+            - name: ADMIN_HOST
+              value: "0.0.0.0"
+          # From externalsecret.yml: BIFROST_PROXY_TOKEN, METRICS_TOKEN,
+          # ADMIN_ORIGIN.
+          envFrom:
+            - secretRef:
+                name: openai-oauth-proxy
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: admin
+              containerPort: 8081
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          # /readyz fails until the ChatGPT sign-in is done, so Argo CD shows
+          # this pod as not ready (Progressing) until then, and again if the
+          # sign-in breaks.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: openai-oauth-proxy-data
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi

@@ -1,0 +1,38 @@
+---
+# API: Hermes only. Sign-in page: the Tailscale operator's ingress proxy
+# pods, which run in the operator's namespace (tailscale by default; change
+# the name here if yours differs). Egress: anything but the cloud metadata
+# endpoint, since Codex needs OpenAI over HTTPS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: openai-oauth-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app: openai-oauth-proxy
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: hermes-agent
+      ports:
+        - port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+      ports:
+        - port: 8081
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32
+    - to:
+        - ipBlock:
+            cidr: ::/0
