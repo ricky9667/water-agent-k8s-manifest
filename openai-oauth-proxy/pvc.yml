@@ -14,5 +14,8 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      # Only increases are allowed after creation.
-      storage: 2Gi
+      # Small on purpose: the ChatGPT sign-in, proxy.sqlite and Codex's
+      # thread state. Chat-completions threads (what Hermes uses) are
+      # deleted after each turn. Only increases are allowed after creation;
+      # raise it if the pod logs disk-full errors.
+      storage: 100Mi
