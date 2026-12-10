@@ -6,7 +6,7 @@ Discord bot with [Honcho](https://github.com/plastic-labs/honcho) memory, in the
 
 | Component | File | Notes |
 |-----------|------|-------|
-| hermes-agent | `deployment.yml`, `hermes-config.yaml` | Gateway: Discord + API server on 8642 |
+| hermes-agent | `deployment.yml`, `hermes-config.yml` | Gateway: Discord + API server on 8642 |
 | openai-oauth-proxy | `openai-oauth-proxy/` | [OpenAI-compatible proxy](https://github.com/Xanonymous-GitHub/openai-oauth-proxy) signed in to a ChatGPT subscription. Hermes's model on 8080; sign-in page on the tailnet |
 | honcho-api | `honcho/api-deployment.yml`, `honcho/api-service.yml` | Memory API on 8000; runs DB migrations on start |
 | honcho-deriver | `honcho/deriver-deployment.yml` | Background worker that builds per-user memory |
@@ -105,7 +105,7 @@ Ingress.
 ## 4. Check the Honcho memory plugin
 
 Hermes ships Honcho as a catalog plugin, so the image does not include it.
-`hermes-config.yaml` sets `memory.provider: honcho`. When the plugin is missing,
+`hermes-config.yml` sets `memory.provider: honcho`. When the plugin is missing,
 Hermes installs it from the catalog on the first agent start, which is the
 first message the bot handles. The plugin and its Python packages go to
 `/opt/data` and persist across restarts and image updates. That first reply
@@ -135,9 +135,9 @@ kubectl -n water-agent exec deploy/hermes-agent -- hermes honcho status
 
 | Setting | Where | Change it by |
 |---------|-------|--------------|
-| Model, provider, memory provider | `hermes-config.yaml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
+| Model, provider, memory provider | `hermes-config.yml`, mounted at `/etc/hermes/config.yaml` | Editing the file in Git. The pod restarts on sync |
 | ChatGPT sign-in | `/data/codex` on the `openai-proxy-ricky-data` PVC | The proxy's sign-in page on the tailnet (step 3) |
-| Model proxy version | `images:` in `openai-oauth-proxy/kustomization.yaml`, pinned by digest | Editing the digest in Git |
+| Model proxy version | `images:` in `openai-oauth-proxy/kustomization.yml`, pinned by digest | Editing the digest in Git |
 | Discord behavior | `env` in `deployment.yml` | Editing the file in Git |
 | API keys and tokens | `externalsecret.yml`, `honcho/externalsecret.yml`, `honcho/postgres-role-secret.yml` and `openai-oauth-proxy/externalsecret.yml`, values in Bitwarden | Updating Bitwarden |
 | Honcho models and settings | `honcho/honcho-config.env`, generated into the `honcho-config` ConfigMap | Editing the file in Git. honcho-api and honcho-deriver restart on sync |
@@ -158,12 +158,12 @@ does not set stay editable in the pod.
 - Only users listed in `hermes-agent-discord-allowed-users`, or with a role in
   `hermes-agent-discord-allowed-roles`, can use the bot.
   The bot has no shell or code execution (`agent.disabled_toolsets` in
-  `hermes-config.yaml`), so users can't reach Honcho's API directly and read
+  `hermes-config.yml`), so users can't reach Honcho's API directly and read
   other people's memories.
 
 ## Security baseline
 
-- `agent.disabled_toolsets` in `hermes-config.yaml` removes `terminal`, `code_execution` and `file` for every Discord user and every delegated subagent.
+- `agent.disabled_toolsets` in `hermes-config.yml` removes `terminal`, `code_execution` and `file` for every Discord user and every delegated subagent.
 - `terminal` and `code_execution`: a shell or Python could call honcho-api directly and read other users' memories, or run whatever a crafted message asks for.
 - `file`: a read of `/proc/self/environ` would return the pod's env vars, which hold `DISCORD_BOT_TOKEN`, `API_SERVER_KEY` and `OPENAI_PROXY_API_KEY`. The ChatGPT sign-in is not in this pod: it stays in the `openai-proxy-ricky` pod.
 - All other default toolsets stay on; review them before you enable new credentials or backends.
@@ -173,12 +173,12 @@ does not set stay editable in the pod.
 The `install-plugins` initContainer in `deployment.yml` installs these from the
 Hermes plugin catalog (catalog names only, so each install uses the reviewed
 SHA the catalog pins) into `/opt/data/plugins`. It skips a plugin whose
-directory already exists. `plugins.enabled` in `hermes-config.yaml` turns them on.
+directory already exists. `plugins.enabled` in `hermes-config.yml` turns them on.
 
 | Plugin (catalog name) | Directory | Config |
 |-----------------------|-----------|--------|
-| `manyhands` | `/opt/data/plugins/manyhands` | `plugins.entries.manyhands.settings` in `hermes-config.yaml`. Roster, roles, per-person tools and budgets live in its SQLite file under `/opt/data/plugin-data/manyhands` and change only through `/many` commands |
-| `agent-security-guard` | `/opt/data/plugins/agent-security-guard-plugin` | `guard.yaml`, generated into the `agent-security-guard-config` ConfigMap and mounted read-only at `/etc/agent-security-guard`. Audit trail in `/opt/data/state/agent-security-guard` |
+| `manyhands` | `/opt/data/plugins/manyhands` | `plugins.entries.manyhands.settings` in `hermes-config.yml`. Roster, roles, per-person tools and budgets live in its SQLite file under `/opt/data/plugin-data/manyhands` and change only through `/many` commands |
+| `agent-security-guard` | `/opt/data/plugins/agent-security-guard-plugin` | `guard.yml`, generated into the `agent-security-guard-config` ConfigMap and mounted read-only at `/etc/agent-security-guard`. Audit trail in `/opt/data/state/agent-security-guard` |
 
 manyhands has no "ask" state here: its owner approvals go to a DM, which it
 cannot reach on Discord. Honcho still owns memory, so don't grant anyone
@@ -186,10 +186,10 @@ cannot reach on Discord. Honcho still owns memory, so don't grant anyone
 
 ### Switch the guard from monitor to autonomous-safe
 
-`guard.yaml` starts in `mode: monitor`, which only records what the guard
+`guard.yml` starts in `mode: monitor`, which only records what the guard
 would have blocked. Once the audit trail looks right:
 
-1. Change `mode: monitor` to `mode: autonomous-safe` in `guard.yaml`.
+1. Change `mode: monitor` to `mode: autonomous-safe` in `guard.yml`.
 2. Commit, push and sync. The ConfigMap name changes, so the pod restarts with
    the new mode.
 

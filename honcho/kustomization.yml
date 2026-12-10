@@ -1,6 +1,6 @@
 ---
 # Self-hosted Honcho memory server for hermes-agent. The root
-# kustomization.yaml includes this folder and sets the namespace.
+# kustomization.yml includes this folder and sets the namespace.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

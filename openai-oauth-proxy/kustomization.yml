@@ -3,7 +3,7 @@
 # OpenAI-compatible API on top of OpenAI's Codex App Server, signed in to a
 # ChatGPT subscription. Hermes calls it as a custom provider, so model turns
 # use the subscription instead of per-token API billing. The ChatGPT sign-in
-# lives on this folder's volume, never in Hermes. The root kustomization.yaml
+# lives on this folder's volume, never in Hermes. The root kustomization.yml
 # includes this folder and sets the namespace.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: proxy
-          # Digest is pinned in kustomization.yaml (images:).
+          # Digest is pinned in kustomization.yml (images:).
           image: ghcr.io/xanonymous-github/openai-oauth-proxy
           securityContext:
             readOnlyRootFilesystem: true

@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          # Tag is pinned in kustomization.yaml (images:).
+          # Tag is pinned in kustomization.yml (images:).
           image: ghcr.io/plastic-labs/honcho
           # Upstream's compose entrypoint: runs Alembic migrations, then the
           # FastAPI server on 8000.
