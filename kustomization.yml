@@ -12,13 +12,17 @@ resources:
   - service.yml
   - networkpolicy.yml
   - honcho
+  - openai-oauth-proxy
 
 configMapGenerator:
   - name: hermes-config
     files:
-      - config.yaml=hermes-config.yaml
+      - config.yaml=hermes-config.yml
+  - name: agent-security-guard-config
+    files:
+      - guard.yaml=guard.yml
 
-# See honcho/kustomization.yaml: keep the old hermes-config-<hash> until the
+# See honcho/kustomization.yml: keep the old hermes-config-<hash> until the
 # sync is healthy.
 generatorOptions:
   annotations:

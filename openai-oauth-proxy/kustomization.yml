@@ -1,0 +1,23 @@
+---
+# openai-oauth-proxy (github.com/Xanonymous-GitHub/openai-oauth-proxy): an
+# OpenAI-compatible API on top of OpenAI's Codex App Server, signed in to a
+# ChatGPT subscription. Hermes calls it as a custom provider, so model turns
+# use the subscription instead of per-token API billing. The ChatGPT sign-in
+# lives on this folder's volume, never in Hermes. The root kustomization.yml
+# includes this folder and sets the namespace.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - externalsecret.yml
+  - pvc.yml
+  - statefulset.yml
+  - service.yml
+  - ingress.yml
+  - networkpolicy.yml
+
+# Pinned by digest: the release workflow publishes no mutable tag. To upgrade,
+# take the digest of a newer vX.Y.Z tag from the repo's GHCR package.
+images:
+  - name: ghcr.io/xanonymous-github/openai-oauth-proxy
+    digest: sha256:0bad809b583d49c91bc11a636a22d5196ecfb59fed14e42d716ac2f576c1b608 # v0.1.0

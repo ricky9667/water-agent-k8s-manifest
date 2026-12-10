@@ -1,0 +1,22 @@
+---
+# One Service, two ports:
+#   http  8080  the API, for Hermes only. Bearer token required.
+#   admin 8081  the sign-in page, reached through the Tailscale Ingress
+#               (ingress.yml). It has no password: networkpolicy.yml lets in
+#               only the Tailscale operator's proxy pods on this port. Never
+#               point a public Ingress at it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: openai-proxy-ricky
+spec:
+  type: ClusterIP
+  selector:
+    app: openai-proxy-ricky
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: admin
+      port: 8081
+      targetPort: admin

@@ -1,0 +1,21 @@
+---
+# Holds the ChatGPT sign-in (CODEX_HOME) and stored conversations. Treat the
+# volume and any backup of it as a credential.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openai-proxy-ricky-data
+  annotations:
+    # Keep the sign-in if the manifest is renamed or removed from Git.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  storageClassName: ssd-retain
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # Small on purpose: the ChatGPT sign-in, proxy.sqlite and Codex's
+      # thread state. Chat-completions threads (what Hermes uses) are
+      # deleted after each turn. Only increases are allowed after creation;
+      # raise it if the pod logs disk-full errors.
+      storage: 100Mi

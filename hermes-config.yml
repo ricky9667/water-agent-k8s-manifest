@@ -1,0 +1,50 @@
+# Hermes managed scope, mounted at /etc/hermes/config.yaml. Keys set here
+# override /opt/data/config.yaml on the data volume, and `hermes config set`
+# refuses to change them. Keys not set here stay editable at runtime.
+# Runs on a ChatGPT subscription through openai-proxy-ricky (the
+# openai-oauth-proxy/ folder), so model turns are not billed per token. The
+# ChatGPT sign-in lives in the proxy, not in Hermes (README step 3).
+# key_env names the env var holding the proxy's bearer token
+# (externalsecret.yml). The model must be one your ChatGPT plan offers in
+# Codex; if GPT-6.2 is not in it, use gpt-6-sol.
+model:
+  provider: custom
+  base_url: http://openai-proxy-ricky:8080/v1
+  key_env: OPENAI_PROXY_API_KEY
+  default: gpt-6.2-sol
+# Honcho is a catalog plugin in v0.23.6. When the plugin is missing from
+# /opt/data/plugins, Hermes installs it from the catalog on the first agent
+# start and keeps it on the data volume.
+memory:
+  provider: honcho
+# No shell or arbitrary code for Discord users: either could read other
+# users' memories straight from honcho-api, or run whatever a crafted message
+# asks for. Removed at tool level, so bundles that include these tools (such
+# as debugging) and delegated subagents lose them too.
+agent:
+  disabled_toolsets:
+    - terminal
+    - code_execution
+    # No file tools either: a file read of /proc/self/environ returns the
+    # pod's env vars, which hold DISCORD_BOT_TOKEN, API_SERVER_KEY and
+    # OPENAI_PROXY_API_KEY (injected via envFrom).
+    - file
+# Catalog plugins, installed onto /opt/data/plugins by the install-plugins
+# initContainer in deployment.yml. Names are the plugin.yaml names. This list
+# replaces any plugins.enabled in /opt/data/config.yaml, so a plugin enabled
+# at runtime stays off unless it is listed here. Memory providers (Honcho) are
+# not gated by this list.
+plugins:
+  enabled:
+    - manyhands
+    - agent-security-guard-plugin
+  entries:
+    manyhands:
+      settings:
+        # No "ask" state: an ask goes to the owner's DM, and manyhands cannot
+        # resolve a DM on Discord, so every ask would fail. An empty list
+        # means "use each role's default ask bucket", so the list names one
+        # tool instead: terminal, which disabled_toolsets already removes.
+        # Every other tool is then allow or never.
+        approval_tools:
+          - terminal
