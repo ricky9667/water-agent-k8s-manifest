@@ -88,13 +88,17 @@ Sign in once after the first sync, from a device on your tailnet:
    `auth.openai.com/codex/device`. Sign in there with the ChatGPT account and
    enter the code.
 
-Until then the `openai-proxy-ricky-0` pod shows as not ready in Argo CD and the bot's model
-calls fail with `authentication_required`. It turns ready on its own after
-the sign-in: no restart needed, for the proxy or for Hermes.
+Until then the bot's model calls fail with `503 authentication_required`.
+The `openai-proxy-ricky-0` pod still shows as ready in Argo CD (since proxy
+v0.1.1, `/readyz` does not wait for the sign-in, so the Service keeps
+routing to the sign-in page). Calls work as soon as the sign-in is done: no
+restart needed, for the proxy or for Hermes.
 
 Argo CD never touches the volume's contents, so syncs keep the sign-in. Sign
-in again only if the PVC is lost or the sign-in is revoked; the pod going
-not ready is the sign. Log out from the same page. Keep `replicas: 1`.
+in again only if the PVC is lost or the sign-in is revoked; model calls
+failing with `authentication_required`, or `proxy_auth_ready` at 0 on the
+proxy's `/metrics`, is the sign. Log out from the same page. Keep
+`replicas: 1`.
 
 The sign-in page has no password. The Tailscale Ingress keeps it on your
 tailnet and `openai-oauth-proxy/networkpolicy.yml` lets in only the Tailscale

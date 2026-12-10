@@ -76,9 +76,10 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 3
-          # /readyz fails until the ChatGPT sign-in is done, so Argo CD shows
-          # this pod as not ready (Progressing) until then, and again if the
-          # sign-in breaks.
+          # Since v0.1.1, /readyz passes once Codex App Server is up, even
+          # while signed out, so the Service keeps routing to the sign-in
+          # page. A missing sign-in shows as 503 authentication_required on
+          # /v1/* and proxy_auth_ready 0 on /metrics, not as an unready pod.
           readinessProbe:
             httpGet:
               path: /readyz
