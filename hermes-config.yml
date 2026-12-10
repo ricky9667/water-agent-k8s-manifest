@@ -7,10 +7,20 @@
 # key_env names the env var holding the proxy's bearer token
 # (externalsecret.yml). The model must be one your ChatGPT plan offers in
 # Codex; if GPT-6.2 is not in it, use gpt-6-sol.
+# transport: codex_responses sends turns to the proxy's /v1/responses, not
+# /v1/chat/completions. The proxy's Chat schema rejects the reasoning fields
+# Hermes replays on assistant turns (400 Unsupported field:
+# messages.N.reasoning), and on Chat a thinking-off auxiliary call (session
+# titles) sends reasoning_effort none, which GPT-6.2 does not take (502
+# codex_turn_failed). Hermes honours this transport only on a named provider
+# entry: on plain provider: custom it ignores api_mode codex_responses.
+providers:
+  openai-proxy-ricky:
+    api: http://openai-proxy-ricky:8080/v1
+    key_env: OPENAI_PROXY_API_KEY
+    transport: codex_responses
 model:
-  provider: custom
-  base_url: http://openai-proxy-ricky:8080/v1
-  key_env: OPENAI_PROXY_API_KEY
+  provider: custom:openai-proxy-ricky
   default: gpt-6.2-sol
 # Honcho is a catalog plugin in v0.23.6. When the plugin is missing from
 # /opt/data/plugins, Hermes installs it from the catalog on the first agent
