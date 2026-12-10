@@ -55,7 +55,6 @@ spec:
                   exit 1
                 fi
               }
-              ensure_plugin manyhands manyhands
               ensure_plugin agent-security-guard agent-security-guard-plugin
           env:
             - name: HERMES_HOME
