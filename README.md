@@ -181,12 +181,11 @@ directory already exists. `plugins.enabled` in `hermes-config.yml` turns them on
 
 | Plugin (catalog name) | Directory | Config |
 |-----------------------|-----------|--------|
-| `manyhands` | `/opt/data/plugins/manyhands` | `plugins.entries.manyhands.settings` in `hermes-config.yml`. Roster, roles, per-person tools and budgets live in its SQLite file under `/opt/data/plugin-data/manyhands` and change only through `/many` commands |
 | `agent-security-guard` | `/opt/data/plugins/agent-security-guard-plugin` | `guard.yml`, generated into the `agent-security-guard-config` ConfigMap and mounted read-only at `/etc/agent-security-guard`. Audit trail in `/opt/data/state/agent-security-guard` |
 
-manyhands has no "ask" state here: its owner approvals go to a DM, which it
-cannot reach on Discord. Honcho still owns memory, so don't grant anyone
-`manyhands_remember`, `manyhands_recall` or `manyhands_share`.
+Access to the bot is controlled only by `hermes-agent-discord-allowed-users`
+and `hermes-agent-discord-allowed-roles`. A plugin left in `/opt/data/plugins`
+from an earlier install does not load unless `plugins.enabled` lists it.
 
 ### Switch the guard from monitor to autonomous-safe
 

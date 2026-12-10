@@ -36,15 +36,4 @@ agent:
 # not gated by this list.
 plugins:
   enabled:
-    - manyhands
     - agent-security-guard-plugin
-  entries:
-    manyhands:
-      settings:
-        # No "ask" state: an ask goes to the owner's DM, and manyhands cannot
-        # resolve a DM on Discord, so every ask would fail. An empty list
-        # means "use each role's default ask bucket", so the list names one
-        # tool instead: terminal, which disabled_toolsets already removes.
-        # Every other tool is then allow or never.
-        approval_tools:
-          - terminal
